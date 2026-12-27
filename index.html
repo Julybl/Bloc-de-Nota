@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10101d">
+<title>Bloc de notas de habilidades</title>
+<style>
+:root{--ink:#f7f4ff;--muted:#c6c0da;--panel:rgba(15,13,29,.78);--line:rgba(255,255,255,.16);--accent:#b69cff;--accent2:#62e7df;--font:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:var(--font);color:var(--ink)}body{background:#090914;overflow-x:hidden}
+#backdrop{position:fixed;inset:0;background:radial-gradient(ellipse at 20% 15%,#38245f 0,transparent 42%),radial-gradient(ellipse at 85% 80%,#123c55 0,transparent 40%),linear-gradient(135deg,#090914,#17132b 55%,#081b27);background-size:cover;background-position:center;z-index:-4;transition:filter .3s}
+#fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;opacity:1;mix-blend-mode:screen}
+#fxCanvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+header,main,footer{position:relative;z-index:1}
+#stickerLayer{z-index:8}
+body[data-fx="none"] #fx{display:none}
+@media(prefers-reduced-motion:reduce){#fxCanvas{display:none}}
+header{max-width:1180px;margin:auto;padding:28px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent2);font-weight:800}.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.file-label,select,input,textarea{font:inherit}button,.file-label{border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);border-radius:12px;padding:10px 13px;cursor:pointer;transition:.2s}button:hover,.file-label:hover{border-color:var(--accent);background:rgba(182,156,255,.18);transform:translateY(-1px)}button.primary{background:linear-gradient(120deg,#7652ce,#3a9ea8);border:0;font-weight:750}button.danger{color:#ffb7c2}
+main{max-width:1180px;margin:auto;padding:10px 22px 80px}
+.hero{padding:22px 0 18px}.eyebrow{color:var(--accent2);font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:800}
+#characterName{font-size:clamp(30px,6vw,58px);font-weight:900;letter-spacing:-.045em;line-height:1.05;width:100%;border:0;border-bottom:1px solid transparent;background:transparent;color:inherit;outline:none;padding:8px 0}
+#characterName:focus{border-color:var(--accent)}#characterName::placeholder{color:var(--ink);opacity:.65}
+.subtitle{color:var(--muted);font-size:14px;margin-top:9px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:20px;box-shadow:0 18px 55px #0003;padding:18px}
+.skills-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+h2{font-size:17px;margin:0;letter-spacing:.01em}.small{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.tab{font-size:12px;padding:8px 11px}.tab.active{background:var(--accent);color:#171020;border-color:transparent;font-weight:800}
+.add-row{display:flex;gap:8px;margin-bottom:13px}.add-row input{flex:1;min-width:0}
+input[type=text],input[type=url],textarea,select{width:100%;border:1px solid var(--line);background:#ffffff0d;color:var(--ink);border-radius:11px;padding:11px 12px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}select option{background:#17132b;color:white}
+.skill-list{display:grid;gap:8px}.skill{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #ffffff16;border-radius:13px;background:#ffffff08;min-height:48px}
+.skill .skill-text{flex:1;overflow-wrap:anywhere}.skill.done .skill-text{text-decoration:line-through;opacity:.52}.skill .tag{font-size:9px;letter-spacing:.12em;color:var(--accent2);font-weight:800}
+.skill button{padding:5px 8px;border-radius:9px;font-size:12px}.empty{color:var(--muted);font-size:13px;text-align:center;padding:28px 8px;border:1px dashed var(--line);border-radius:13px}
+.side{display:grid;gap:14px}.side h2{margin-bottom:12px}.control{display:grid;gap:7px;margin:12px 0}.control label{font-size:12px;color:var(--muted)}.control input[type=file]{font-size:12px;max-width:100%}
+.file-label{display:inline-block;text-align:center;font-size:12px}.preview{width:100%;max-height:125px;object-fit:cover;border-radius:12px;margin-top:9px;display:none}
+.audio-list{display:grid;gap:9px}.audio-item{padding:10px;border-radius:12px;background:#ffffff0b;border:1px solid var(--line)}.audio-item audio{width:100%;height:34px}.audio-item button{margin-top:6px}
+#stickerLayer{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.sticker{position:absolute;width:90px;height:90px;object-fit:contain;pointer-events:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 8px 10px #0007);user-select:none}
+.sticker:active{cursor:grabbing}.sticker.float{animation:floaty 3s ease-in-out infinite}.sticker.bounce{animation:bouncy 1.8s ease-in-out infinite}.sticker.spin{animation:spinning 7s linear infinite}
+@keyframes floaty{50%{transform:translateY(-14px) rotate(4deg)}}@keyframes bouncy{50%{transform:translateY(-22px) scale(1.08)}}@keyframes spinning{to{rotate:360deg}}
+.sticker-tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.sticker-tools select{flex:1;min-width:100px}
+footer{max-width:1180px;margin:0 auto;padding:0 22px 28px;color:var(--muted);font-size:11px;line-height:1.6}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:12px;background:#17132b;border:1px solid var(--line);z-index:20;font-size:12px;opacity:0;transition:.25s;pointer-events:none}.toast.show{opacity:1}
+.modal-back{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:30;padding:18px}.modal-back.open{display:grid}.modal{width:min(520px,100%);background:#17132b;border:1px solid var(--line);border-radius:18px;padding:20px}.modal h2{margin-bottom:12px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .wide{grid-column:1/-1}}
+@media(max-width:540px){header{padding:18px 15px 8px;align-items:flex-start;flex-direction:column}main{padding:8px 13px 60px}.panel{padding:14px;border-radius:16px}.side{grid-template-columns:1fr}.side .wide{grid-column:auto}.top-actions button{padding:8px 10px;font-size:12px}.add-row{flex-wrap:wrap}.add-row input{flex-basis:100%}.sticker{width:72px;height:72px}}
+</style>
+</head>
+<body data-fx="aurora">
+<div id="backdrop"></div><div id="fx"><canvas id="fxCanvas"></canvas></div><div id="stickerLayer"></div>
+<header><div><div class="brand">✦ NOTAS UNIVERSO</div><div class="small">Este es tu espacio para poner habilidades.</div></div><div class="top-actions"><button id="exportBtn">Exportar copia</button><button id="resetBtn" class="danger">Restablecer</button></div></header>
+<main>
+<section class="hero"><div class="eyebrow">FICHA PERSONAL</div><input id="characterName" maxlength="60" placeholder="Escribe aquí el nombre de tu personaje..." aria-label="Nombre del personaje"><div class="subtitle">Bloc de habilidades individual · Se guarda automáticamente en este dispositivo</div></section>
+<div class="layout">
+<section class="panel">
+ <div class="skills-head"><div><h2>✧ Archivo de habilidades</h2><div class="small" id="countLabel">0 habilidades registradas</div></div><button class="primary" id="addSkillBtn">＋ Añadir habilidad</button></div>
+ <div class="tabs" id="tabs">
+  <button class="tab active" data-tab="normal">Normales</button><button class="tab" data-tab="crossed">Tachadas</button><button class="tab" data-tab="stars">Estrellas</button><button class="tab" data-tab="miximax">Mixi-Max</button><button class="tab" data-tab="ex">EX</button>
+ </div>
+ <div class="add-row"><input id="skillInput" type="text" maxlength="140" placeholder="Escribe una habilidad..."><button class="primary" id="saveSkillBtn">Guardar</button></div>
+ <div class="skill-list" id="skillList"></div>
+</section>
+<aside class="side">
+ <section class="panel"><h2>🖼️ Fondo personal</h2><div class="small">Elige una foto de tu galería. Se adapta a toda la pantalla.</div><div class="control"><label class="file-label">Elegir imagen de fondo<input id="backgroundFile" type="file" accept="image/*" hidden></label></div><button id="clearBgBtn">Quitar fondo</button><img id="bgPreview" class="preview" alt="Vista previa del fondo"></section>
+ <section class="panel"><h2>✨ Efectos épicos</h2><div class="control"><label for="fxSelect">Animación sobre el fondo</label><select id="fxSelect"><option value="meteor">☄ Lluvia de meteoritos</option><option value="plasma">⚡ Núcleo de plasma</option><option value="storm">⛈ Tormenta celestial</option><option value="galaxy">🌌 Galaxia giratoria</option><option value="runes">✧ Runas mágicas</option><option value="embers">🔥 Llamas y partículas</option><option value="none">Sin animación</option></select></div><div class="small">Efectos cinematográficos en movimiento continuo, por encima de tu foto y detrás de los stickers.</div></section>
+ <section class="panel"><h2>🔤 Estilo de escritura</h2><div class="control"><label for="fontSelect">Tipografía</label><select id="fontSelect"><option value="Inter,system-ui,sans-serif">Moderna</option><option value="Georgia,serif">Clásica</option><option value="'Trebuchet MS',sans-serif">Redondeada</option><option value="'Courier New',monospace">Pixel / máquina</option><option value="Impact,sans-serif">Impacto</option><option value="'Palatino Linotype',serif">Elegante</option></select></div></section>
+ <section class="panel wide"><h2>🎧 Tu banda sonora</h2><div class="small">Añade audios guardados en tu dispositivo.</div><div class="control"><label class="file-label">＋ Añadir audio<input id="audioFiles" type="file" accept="audio/*" multiple hidden></label></div><div class="audio-list" id="audioList"><div class="small">Todavía no has añadido audios.</div></div></section>
+ <section class="panel wide"><h2>💠 Stickers de tu galería</h2><div class="small">Añade imágenes y arrástralas con el dedo o el ratón a cualquier lugar de la página.</div><div class="control"><label class="file-label">＋ Añadir stickers<input id="stickerFiles" type="file" accept="image/*" multiple hidden></label></div><div class="control"><label for="stickerMotion">Movimiento de los stickers nuevos</label><select id="stickerMotion"><option value="still">Quieto</option><option value="float">Flotar</option><option value="bounce">Rebotar</option><option value="spin">Girar</option></select></div><div class="small">Consejo: toca un sticker para seleccionarlo y usa el botón × que aparece para quitarlo.</div></section>
+</aside>
+</div>
+</main>
+<footer>Los datos se guardan automáticamente en el almacenamiento local de este navegador. Las imágenes y los audios también se guardan en este dispositivo. No se suben a una cuenta ni se sincronizan con otros teléfonos.</footer>
+<div class="toast" id="toast">Guardado</div>
+<div class="modal-back" id="modal"><div class="modal"><h2>✦ Nueva habilidad</h2><div class="control"><label for="modalSkill">Nombre de la habilidad</label><input id="modalSkill" type="text" maxlength="140" placeholder="Ej. Remate celestial"></div><div class="control"><label for="modalCategory">Categoría</label><select id="modalCategory"><option value="normal">Normal</option><option value="crossed">Tachada</option><option value="stars">Estrella</option><option value="miximax">Mixi-Max</option><option value="ex">EX</option></select></div><div class="modal-actions"><button id="cancelModal">Cancelar</button><button class="primary" id="confirmSkill">Añadir</button></div></div></div>
+<script>
+(()=> {
+const DB_NAME='mythic-notes-db', STORE='media', DB_VERSION=1;
+let db, activeTab='normal', skills=[], stickers=[], audios=[], bgUrl=null, drag=null, selectedSticker=null;
+const $=id=>document.getElementById(id);
+const categories={normal:'NORMAL',crossed:'TACHADA',stars:'ESTRELLA',miximax:'MIXI-MAX',ex:'EX'};
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function putMedia(item){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function getAllMedia(){return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function deleteMedia(id){return new Promise(resolve=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve})}
+function saveState(){const state={name:$('characterName').value,skills,activeTab,fx:$('fxSelect').value,font:$('fontSelect').value,motion:$('stickerMotion').value,stickerPositions:stickers.map(s=>({id:s.id,x:s.x,y:s.y,motion:s.motion})),bgId:window.bgId||null};localStorage.setItem('mythic-notes-state',JSON.stringify(state));toast('Guardado automáticamente')}
+let toastTimer;function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1500)}
+function renderSkills(){const list=$('skillList'),items=skills.filter(s=>s.category===activeTab);list.innerHTML='';$('countLabel').textContent=skills.length+' habilidad'+(skills.length===1?'':'es')+' registrada'+(skills.length===1?'':'s');if(!items.length){list.innerHTML='<div class="empty">Todavía no hay habilidades en esta sección.<br>¡Añade la primera!</div>';return}items.forEach(s=>{const row=document.createElement('div');row.className='skill'+(s.done?' done':'');const name=document.createElement('div');name.className='skill-text';name.textContent=s.text;const tag=document.createElement('span');tag.className='tag';tag.textContent=categories[s.category];const toggle=document.createElement('button');toggle.textContent=s.done?'↶':'✓';toggle.title=s.done?'Desmarcar':'Marcar como completada';toggle.onclick=()=>{s.done=!s.done;renderSkills();saveState()};const del=document.createElement('button');del.className='danger';del.textContent='×';del.title='Eliminar habilidad';del.onclick=()=>{skills=skills.filter(x=>x.id!==s.id);renderSkills();saveState()};row.append(name,tag,toggle,del);list.append(row)})}
+function addSkill(text,category){if(!text.trim())return;skills.push({id:crypto.randomUUID(),text:text.trim(),category,done:category==='crossed'});$('skillInput').value='';$('modalSkill').value='';renderSkills();saveState()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;activeTab=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));renderSkills();saveState()});
+$('saveSkillBtn').onclick=()=>addSkill($('skillInput').value,activeTab);$('skillInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('saveSkillBtn').click()});
+$('addSkillBtn').onclick=()=>{$('modalCategory').value=activeTab;$('modal').classList.add('open');$('modalSkill').focus()};$('cancelModal').onclick=()=>$('modal').classList.remove('open');$('confirmSkill').onclick=()=>{addSkill($('modalSkill').value,$('modalCategory').value);$('modal').classList.remove('open')};
+$('characterName').addEventListener('input',saveState);$('fxSelect').onchange=()=>{setFxMode($('fxSelect').value);saveState()};$('fontSelect').onchange=()=>{document.documentElement.style.setProperty('--font',$('fontSelect').value);saveState()};$('stickerMotion').onchange=saveState;
+async function imageToData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
+async function setBackground(file){const data=await imageToData(file),id='background';await putMedia({id,type:'background',name:file.name,data});window.bgId=id;applyBackground(data);saveState()}
+function applyBackground(data){bgUrl=data;$('backdrop').style.backgroundImage=`url("${data}")`;const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=24;c.height=24;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,24,24);const d=ctx.getImageData(0,0,24,24).data;let sum=0,n=0;for(let i=0;i<d.length;i+=4){sum+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);n++}const light=sum/n>150;document.documentElement.style.setProperty('--ink',light?'#171326':'#fff');document.documentElement.style.setProperty('--muted',light?'#504963':'#d0cbe0');document.documentElement.style.setProperty('--panel',light?'rgba(255,255,255,.78)':'rgba(15,13,29,.78)');document.documentElement.style.setProperty('--line',light?'rgba(20,15,40,.2)':'rgba(255,255,255,.16)');document.querySelectorAll('input,select,textarea').forEach(el=>{if(el.id!=='characterName')el.style.color=light?'#171326':''})}catch(e){}};im.src=data;$('bgPreview').src=data;$('bgPreview').style.display='block'}
+$('backgroundFile').onchange=async e=>{const f=e.target.files[0];if(f)await setBackground(f);e.target.value=''};
+$('clearBgBtn').onclick=async()=>{await deleteMedia('background');window.bgId=null;$('backdrop').style.backgroundImage='';$('bgPreview').style.display='none';document.documentElement.style.setProperty('--ink','#f7f4ff');document.documentElement.style.setProperty('--muted','#c6c0da');document.documentElement.style.setProperty('--panel','rgba(15,13,29,.78)');document.documentElement.style.setProperty('--line','rgba(255,255,255,.16)');saveState()};
+function renderStickers(){const layer=$('stickerLayer');layer.innerHTML='';stickers.forEach(s=>{const img=document.createElement('img');img.className='sticker '+(s.motion==='still'?'':s.motion);img.src=s.data;img.alt='Sticker arrastrable';img.style.left=s.x+'px';img.style.top=s.y+'px';img.dataset.id=s.id;img.addEventListener('pointerdown',startDrag);img.addEventListener('click',()=>{selectedSticker=s.id;toast('Sticker seleccionado · arrástralo para moverlo')});layer.append(img)})}
+function startDrag(e){e.preventDefault();const el=e.currentTarget,id=el.dataset.id,s=stickers.find(x=>x.id===id);selectedSticker=id;drag={id,dx:e.clientX-s.x,dy:e.clientY-s.y};el.setPointerCapture(e.pointerId)}
+window.addEventListener('pointermove',e=>{if(!drag)return;const s=stickers.find(x=>x.id===drag.id);if(!s)return;s.x=Math.max(0,Math.min(innerWidth-50,e.clientX-drag.dx));s.y=Math.max(0,Math.min(innerHeight-50,e.clientY-drag.dy));const el=document.querySelector(`[data-id="${drag.id}"]`);if(el){el.style.left=s.x+'px';el.style.top=s.y+'px'}});
+window.addEventListener('pointerup',()=>{if(drag){drag=null;saveState()}});
+$('stickerFiles').onchange=async e=>{for(const f of e.target.files){const data=await imageToData(f),id=crypto.randomUUID(),motion=$('stickerMotion').value;const s={id,data,x:Math.max(10,innerWidth/2-45+Math.random()*50),y:Math.max(100,innerHeight/2-45+Math.random()*50),motion};stickers.push(s);await putMedia({id,type:'sticker',name:f.name,data})}renderStickers();saveState();e.target.value=''};
+$('stickerLayer').addEventListener('contextmenu',e=>{const img=e.target.closest('.sticker');if(!img)return;e.preventDefault();removeSticker(img.dataset.id)});
+$('stickerLayer').addEventListener('dblclick',e=>{const img=e.target.closest('.sticker');if(img)removeSticker(img.dataset.id)});
+async function removeSticker(id){stickers=stickers.filter(s=>s.id!==id);await deleteMedia(id);renderStickers();saveState()}
+async function renderAudios(){const box=$('audioList');box.innerHTML='';if(!audios.length){box.innerHTML='<div class="small">Todavía no has añadido audios.</div>';return}audios.forEach(a=>{const wrap=document.createElement('div');wrap.className='audio-item';const name=document.createElement('div');name.className='small';name.textContent=a.name;const audio=document.createElement('audio');audio.controls=true;audio.src=a.data;const del=document.createElement('button');del.textContent='Eliminar';del.className='danger';del.onclick=async()=>{audios=audios.filter(x=>x.id!==a.id);await deleteMedia(a.id);renderAudios();saveState()};wrap.append(name,audio,del);box.append(wrap)})}
+$('audioFiles').onchange=async e=>{for(const f of e.target.files){if(!f.type.startsWith('audio/'))continue;const a={id:crypto.randomUUID(),name:f.name,data:await imageToData(f)};audios.push(a);await putMedia({id:a.id,type:'audio',name:a.name,data:a.data})}renderAudios();saveState();e.target.value=''};
+$('resetBtn').onclick=async()=>{if(!confirm('¿Seguro que quieres borrar las habilidades, el fondo, los audios y los stickers guardados en este navegador?'))return;localStorage.removeItem('mythic-notes-state');const all=await getAllMedia();for(const x of all)await deleteMedia(x.id);location.reload()};
+$('exportBtn').onclick=()=>{const payload={version:1,exportedAt:new Date().toISOString(),state:JSON.parse(localStorage.getItem('mythic-notes-state')||'{}'),media:[]};getAllMedia().then(all=>{payload.media=all;const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mythic-notes-backup.json';a.click();URL.revokeObjectURL(url);toast('Copia de seguridad exportada')})};
+
+// MOTOR DE EFECTOS CINEMATOGRÁFICOS
+// Dibuja partículas y trazos en un canvas independiente del contenido.
+const fxCanvas=$('fxCanvas'),fxCtx=fxCanvas.getContext('2d');
+let fxW=0,fxH=0,fxDpr=1,fxFrame=0,fxParticles=[],fxLast=0,fxTick=0;
+const rand=(a,b)=>a+Math.random()*(b-a);
+function resizeFx(){
+  fxDpr=Math.min(window.devicePixelRatio||1,2);
+  fxW=window.innerWidth;fxH=window.innerHeight;
+  fxCanvas.width=Math.round(fxW*fxDpr);fxCanvas.height=Math.round(fxH*fxDpr);
+  fxCanvas.style.width=fxW+'px';fxCanvas.style.height=fxH+'px';
+  fxCtx.setTransform(fxDpr,0,0,fxDpr,0,0);
+  seedFx();
+}
+function seedFx(){
+  const mode=$('fxSelect').value,count=Math.min(170,Math.round(fxW*fxH/10500));
+  fxParticles=[];
+  for(let i=0;i<count;i++){
+    fxParticles.push({x:rand(0,fxW),y:rand(0,fxH),r:rand(1,3.4),v:rand(.25,1.8),
+      a:rand(.25,.9),phase:rand(0,Math.PI*2),len:rand(25,130),hue:rand(175,290)});
+  }
+  if(mode==='meteor')for(let i=0;i<Math.max(9,Math.round(fxW/100));i++)fxParticles.push({x:rand(0,fxW),y:rand(-fxH,fxH),v:rand(5,12),len:rand(70,210),a:rand(.35,.9),r:rand(1,2.2),meteor:true});
+}
+function glow(x,y,r,color,alpha=1){
+  const g=fxCtx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color.replace('ALPHA',String(alpha)));
+  g.addColorStop(1,color.replace('ALPHA','0'));
+  fxCtx.fillStyle=g;fxCtx.beginPath();fxCtx.arc(x,y,r,0,Math.PI*2);fxCtx.fill();
+}
+function drawFx(time){
+  fxFrame=requestAnimationFrame(drawFx);
+  if(document.hidden)return;
+  const mode=$('fxSelect').value;if(mode==='none')return;
+  const dt=Math.min(2,(time-(fxLast||time))/16.67);fxLast=time;fxTick+=dt;
+  fxCtx.clearRect(0,0,fxW,fxH);
+  fxCtx.save();fxCtx.globalCompositeOperation='lighter';
+  if(mode==='meteor'){
+    fxParticles.forEach(p=>{
+      p.x-=p.v*1.15*dt;p.y+=p.v*1.8*dt;
+      if(p.x<-p.len||p.y>fxH+p.len){p.x=rand(0,fxW+fxH*.4);p.y=rand(-fxH*.35,-20)}
+      const g=fxCtx.createLinearGradient(p.x,p.y,p.x+p.len*.45,p.y-p.len);
+      g.addColorStop(0,'rgba(105,230,255,0)');g.addColorStop(1,`rgba(220,250,255,${p.a})`);
+      fxCtx.strokeStyle=g;fxCtx.lineWidth=p.r;fxCtx.beginPath();fxCtx.moveTo(p.x,p.y);fxCtx.lineTo(p.x+p.len*.45,p.y-p.len);fxCtx.stroke();
+      glow(p.x,p.y,12,'rgba(100,220,255,ALPHA)',.35);
+    });
+  }else if(mode==='plasma'){
+    const cx=fxW*.5,cy=fxH*.5,base=Math.min(fxW,fxH)*.24;
+    for(let ring=0;ring<7;ring++){
+      const radius=base+ring*19+Math.sin(fxTick*.035+ring)*12;
+      fxCtx.beginPath();fxCtx.ellipse(cx,cy,radius*1.45,radius*.7,fxTick*.002*(ring%2?1:-1),0,Math.PI*2);
+      fxCtx.strokeStyle=`rgba(${ring%2?80:170},${ring%2?225:110},255,${.13+ring*.025})`;fxCtx.lineWidth=2+Math.sin(fxTick*.05+ring);fxCtx.shadowBlur=22;fxCtx.shadowColor='#58dfff';fxCtx.stroke();
+    }
+    glow(cx,cy,base*1.8,'rgba(85,110,255,ALPHA)',.23+Math.sin(fxTick*.04)*.08);
+    fxParticles.forEach(p=>{p.phase+=.012*dt;const x=cx+Math.cos(p.phase+p.x*.01)*(base+Math.sin(p.phase*.7)*50);const y=cy+Math.sin(p.phase*1.3+p.y*.01)*(base*.6);glow(x,y,rand(4,10),'rgba(110,240,255,ALPHA)',.7)});
+  }else if(mode==='storm'){
+    fxParticles.forEach(p=>{p.y+=p.v*2.2*dt;p.x+=Math.sin(fxTick*.02+p.phase)*.8*dt;if(p.y>fxH+10){p.y=-10;p.x=rand(0,fxW)}fxCtx.strokeStyle=`rgba(135,220,255,${p.a*.45})`;fxCtx.lineWidth=1;fxCtx.beginPath();fxCtx.moveTo(p.x,p.y);fxCtx.lineTo(p.x-5,p.y+13);fxCtx.stroke()});
+    if(Math.random()<.012){fxCtx.fillStyle='rgba(190,235,255,.18)';fxCtx.fillRect(0,0,fxW,fxH);let x=rand(0,fxW),y=rand(0,fxH*.55);fxCtx.beginPath();fxCtx.moveTo(x,y);for(let j=0;j<8;j++){x+=rand(-35,35);y+=rand(12,38);fxCtx.lineTo(x,y)}fxCtx.strokeStyle='rgba(190,245,255,.95)';fxCtx.lineWidth=rand(1.5,3.5);fxCtx.shadowBlur=24;fxCtx.shadowColor='#9beaff';fxCtx.stroke()}
+  }else if(mode==='galaxy'){
+    const cx=fxW*.5,cy=fxH*.5,maxR=Math.max(fxW,fxH)*.72;
+    for(let arm=0;arm<4;arm++)for(let i=0;i<95;i++){const t=i/95,r=t*maxR,angle=t*8+arm*Math.PI/2-fxTick*.003;const x=cx+Math.cos(angle)*r,y=cy+Math.sin(angle)*r*.58;const alpha=(1-t)*.62;glow(x,y,2+t*2,`rgba(${arm%2?95:190},${arm%2?190:120},255,ALPHA)`,alpha)}
+    glow(cx,cy,Math.min(fxW,fxH)*.34,'rgba(130,75,255,ALPHA)',.19);
+    fxParticles.forEach(p=>{p.phase+=.006*dt;const x=cx+Math.cos(p.phase)*rand(20,maxR),y=cy+Math.sin(p.phase)*rand(12,maxR*.58);glow(x,y,p.r*2,'rgba(190,230,255,ALPHA)',.45)});
+  }else if(mode==='runes'){
+    fxParticles.forEach((p,i)=>{p.phase+=.006*dt;const x=p.x+Math.sin(p.phase)*18,y=(p.y-fxTick*p.v*.25+fxH)%(fxH+40);fxCtx.save();fxCtx.translate(x,y);fxCtx.rotate(p.phase*.35);fxCtx.strokeStyle=`rgba(${i%2?100:205},${i%2?230:155},255,${p.a*.7})`;fxCtx.lineWidth=1.4;fxCtx.shadowBlur=14;fxCtx.shadowColor='#9d7bff';fxCtx.strokeRect(-p.r*2,-p.r*2,p.r*4,p.r*4);fxCtx.beginPath();fxCtx.moveTo(-p.r*2,0);fxCtx.lineTo(p.r*2,0);fxCtx.moveTo(0,-p.r*2);fxCtx.lineTo(0,p.r*2);fxCtx.stroke();fxCtx.restore()});
+    const radius=Math.min(fxW,fxH)*.32;fxCtx.beginPath();fxCtx.arc(fxW*.5,fxH*.5,radius,fxTick*.002,fxTick*.002+Math.PI*1.65);fxCtx.strokeStyle='rgba(190,145,255,.45)';fxCtx.lineWidth=2;fxCtx.shadowBlur=20;fxCtx.shadowColor='#a76bff';fxCtx.stroke();
+  }else if(mode==='embers'){
+    fxParticles.forEach(p=>{p.y-=p.v*1.5*dt;p.x+=Math.sin(fxTick*.025+p.phase)*.8*dt;if(p.y<-10){p.y=fxH+10;p.x=rand(0,fxW)}const flicker=.5+.5*Math.sin(fxTick*.12+p.phase);glow(p.x,p.y,p.r*7,`rgba(255,${90+Math.round(flicker*90)},35,ALPHA)`,p.a*flicker);fxCtx.fillStyle=`rgba(255,205,110,${p.a*flicker})`;fxCtx.beginPath();fxCtx.arc(p.x,p.y,p.r*flicker,0,Math.PI*2);fxCtx.fill()});
+  }
+  fxCtx.restore();
+}
+function setFxMode(mode){document.body.dataset.fx=mode;seedFx();fxLast=0;if(!fxFrame)fxFrame=requestAnimationFrame(drawFx)}
+window.addEventListener('resize',resizeFx);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fxLast=0});
+
+async function init(){db=await openDB();const state=JSON.parse(localStorage.getItem('mythic-notes-state')||'{}');$('characterName').value=state.name||'';skills=state.skills||[];activeTab=state.activeTab||'normal';$('fxSelect').value=state.fx||'aurora';setFxMode($('fxSelect').value);$('fontSelect').value=state.font||'Inter,system-ui,sans-serif';document.documentElement.style.setProperty('--font',$('fontSelect').value);$('stickerMotion').value=state.motion||'still';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));const media=await getAllMedia();const bg=media.find(x=>x.type==='background');if(bg){window.bgId=bg.id;applyBackground(bg.data)}stickers=media.filter(x=>x.type==='sticker').map(x=>{const p=(state.stickerPositions||[]).find(p=>p.id===x.id)||{};return{id:x.id,data:x.data,x:p.x??80,y:p.y??180,motion:p.motion||'still'}});audios=media.filter(x=>x.type==='audio').map(x=>({id:x.id,name:x.name,data:x.data}));renderSkills();renderStickers();renderAudios()}
+resizeFx();setFxMode($('fxSelect').value);
+init().catch(err=>{console.error(err);toast('No se pudo iniciar el almacenamiento local')});
+})();
+</script>
+</body></html>
