@@ -92,12 +92,16 @@ const DB_NAME='mythic-notes-db', STORE='media', DB_VERSION=1;
 let db, activeTab='normal', skills=[], stickers=[], audios=[], bgUrl=null, drag=null, selectedSticker=null;
 const $=id=>document.getElementById(id);
 const categories={normal:'NORMAL',crossed:'TACHADA',stars:'ESTRELLA',miximax:'MIXI-MAX',ex:'EX'};
+
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function putMedia(item){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 function getAllMedia(){return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function deleteMedia(id){return new Promise(resolve=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve})}
+
 function saveState(){const state={name:$('characterName').value,skills,activeTab,fx:$('fxSelect').value,font:$('fontSelect').value,motion:$('stickerMotion').value,stickerPositions:stickers.map(s=>({id:s.id,x:s.x,y:s.y,motion:s.motion})),bgId:window.bgId||null};localStorage.setItem('mythic-notes-state',JSON.stringify(state));toast('Guardado automáticamente')}
+
 let toastTimer;function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1500)}
+
 function renderSkills(){const list=$('skillList'),items=skills.filter(s=>s.category===activeTab);list.innerHTML='';$('countLabel').textContent=skills.length+' habilidad'+(skills.length===1?'':'es')+' registrada'+(skills.length===1?'':'s');if(!items.length){list.innerHTML='<div class="empty">Todavía no hay habilidades en esta sección.<br>¡Añade la primera!</div>';return}items.forEach(s=>{const row=document.createElement('div');row.className='skill'+(s.done?' done':'');const name=document.createElement('div');name.className='skill-text';name.textContent=s.text;const tag=document.createElement('span');tag.className='tag';tag.textContent=categories[s.category];const toggle=document.createElement('button');toggle.textContent=s.done?'↶':'✓';toggle.title=s.done?'Desmarcar':'Marcar como completada';toggle.onclick=()=>{s.done=!s.done;renderSkills();saveState()};const del=document.createElement('button');del.className='danger';del.textContent='×';del.title='Eliminar habilidad';del.onclick=()=>{skills=skills.filter(x=>x.id!==s.id);renderSkills();saveState()};row.append(name,tag,toggle,del);list.append(row)})}
 
 /* AGREGAR HABILIDADES SIN LIMITE DE CARACTERES */
@@ -126,30 +130,87 @@ $('stickerMotion').onchange=saveState;
 
 async function imageToData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
 async function setBackground(file){const data=await imageToData(file),id='background';await putMedia({id,type:'background',name:file.name,data});window.bgId=id;applyBackground(data);saveState()}
+
 function applyBackground(data){bgUrl=data;$('backdrop').style.backgroundImage=`url("${data}")`;const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=24;c.height=24;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,24,24);const d=ctx.getImageData(0,0,24,24).data;let sum=0,n=0;for(let i=0;i<d.length;i+=4){sum+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);n++}const light=sum/n>150;document.documentElement.style.setProperty('--ink',light?'#171326':'#fff');document.documentElement.style.setProperty('--muted',light?'#504963':'#d0cbe0');document.documentElement.style.setProperty('--panel',light?'rgba(255,255,255,.78)':'rgba(15,13,29,.78)');document.documentElement.style.setProperty('--line',light?'rgba(20,15,40,.2)':'rgba(255,255,255,.16)');document.querySelectorAll('input,select,textarea').forEach(el=>{if(el.id!=='characterName')el.style.color=light?'#171326':''})}catch(e){}};im.src=data;$('bgPreview').src=data;$('bgPreview').style.display='block'}
+
 $('backgroundFile').onchange=async e=>{const f=e.target.files[0];if(f)await setBackground(f);e.target.value=''};
 $('clearBgBtn').onclick=async()=>{await deleteMedia('background');window.bgId=null;$('backdrop').style.backgroundImage='';$('bgPreview').style.display='none';document.documentElement.style.setProperty('--ink','#f7f4ff');document.documentElement.style.setProperty('--muted','#c6c0da');document.documentElement.style.setProperty('--panel','rgba(15,13,29,.78)');document.documentElement.style.setProperty('--line','rgba(255,255,255,.16)');saveState()};
 
 function renderStickers(){const layer=$('stickerLayer');layer.innerHTML='';stickers.forEach(s=>{const img=document.createElement('img');img.className='sticker '+(s.motion==='still'?'':s.motion);img.src=s.data;img.alt='Sticker arrastrable';img.style.left=s.x+'px';img.style.top=s.y+'px';img.dataset.id=s.id;img.addEventListener('pointerdown',startDrag);img.addEventListener('click',()=>{selectedSticker=s.id;toast('Sticker seleccionado · arrástralo para moverlo')});layer.append(img)})}
+
 function startDrag(e){e.preventDefault();const el=e.currentTarget,id=el.dataset.id,s=stickers.find(x=>x.id===id);selectedSticker=id;drag={id,dx:e.clientX-s.x,dy:e.clientY-s.y};el.setPointerCapture(e.pointerId)}
+
 window.addEventListener('pointermove',e=>{if(!drag)return;const s=stickers.find(x=>x.id===drag.id);if(!s)return;s.x=Math.max(0,Math.min(innerWidth-50,e.clientX-drag.dx));s.y=Math.max(0,Math.min(innerHeight-50,e.clientY-drag.dy));const el=document.querySelector(`[data-id="${drag.id}"]`);if(el){el.style.left=s.x+'px';el.style.top=s.y+'px'}});
 window.addEventListener('pointerup',()=>{if(drag){drag=null;saveState()}});
+
 $('stickerFiles').onchange=async e=>{for(const f of e.target.files){const data=await imageToData(f),id=crypto.randomUUID(),motion=$('stickerMotion').value;const s={id,data,x:Math.max(10,innerWidth/2-45+Math.random()*50),y:Math.max(100,innerHeight/2-45+Math.random()*50),motion};stickers.push(s);await putMedia({id,type:'sticker',name:f.name,data})}renderStickers();saveState();e.target.value=''};
+
 $('stickerLayer').addEventListener('contextmenu',e=>{const img=e.target.closest('.sticker');if(!img)return;e.preventDefault();removeSticker(img.dataset.id)});
 $('stickerLayer').addEventListener('dblclick',e=>{const img=e.target.closest('.sticker');if(img)removeSticker(img.dataset.id)});
 async function removeSticker(id){stickers=stickers.filter(s=>s.id!==id);await deleteMedia(id);renderStickers();saveState()}
 
 async function renderAudios(){const box=$('audioList');box.innerHTML='';if(!audios.length){box.innerHTML='<div class="small">Todavía no has añadido audios.</div>';return}audios.forEach(a=>{const wrap=document.createElement('div');wrap.className='audio-item';const name=document.createElement('div');name.className='small';name.textContent=a.name;const audio=document.createElement('audio');audio.controls=true;audio.src=a.data;const del=document.createElement('button');del.textContent='Eliminar';del.className='danger';del.onclick=async()=>{audios=audios.filter(x=>x.id!==a.id);await deleteMedia(a.id);renderAudios();saveState()};wrap.append(name,audio,del);box.append(wrap)})}
+
 $('audioFiles').onchange=async e=>{for(const f of e.target.files){if(!f.type.startsWith('audio/'))continue;const a={id:crypto.randomUUID(),name:f.name,data:await imageToData(f)};audios.push(a);await putMedia({id:a.id,type:'audio',name:a.name,data:a.data})}renderAudios();saveState();e.target.value=''};
 
 $('resetBtn').onclick=async()=>{if(!confirm('¿Seguro que quieres borrar las habilidades, el fondo, los audios y los stickers guardados en este navegador?'))return;localStorage.removeItem('mythic-notes-state');const all=await getAllMedia();for(const x of all)await deleteMedia(x.id);location.reload()};
-$('exportBtn').onclick=()=>{const payload={version:1,exportedAt:new Date().toISOString(),state:JSON.parse(localStorage.getItem('mythic-notes-state')||'{}'),media:[]};getAllMedia().then(all=>{payload.media=all;const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mythic-notes-backup.json';a.click();URL.revokeObjectURL(url);toast('Copia de seguridad exportada')})};
 
-// MOTOR DE EFECTOS CINEMATOGRÁFICOS
-// Dibuja partículas y trazos en un canvas independiente del contenido.
+/* EXPORTAR HABILIDADES COMO ARCHIVO TXT */
+$('exportBtn').onclick=()=>{
+    const fecha=new Date().toLocaleString('es-AR');
+
+    const listaHabilidades=skills.map((s,i)=>{
+        const categoria=categories[s.category]||'OTRA';
+        const estado=s.done?' (Completada)':'';
+        return `${i+1}. [${categoria}] ${s.text}${estado}`;
+    });
+
+    const contenido=`
+====================================
+          BLOC DE HABILIDADES
+====================================
+
+PERSONAJE: ${$('characterName').value.trim()||'Sin nombre'}
+FECHA DE EXPORTACIÓN: ${fecha}
+
+====================================
+             HABILIDADES
+====================================
+
+${listaHabilidades.length
+    ?listaHabilidades.join('\n\n')
+    :'No hay habilidades registradas.'}
+
+====================================
+          FIN DEL ARCHIVO
+====================================
+`;
+
+    const blob=new Blob(['\uFEFF'+contenido],{
+        type:'text/plain;charset=utf-8'
+    });
+
+    const url=URL.createObjectURL(blob);
+    const enlace=document.createElement('a');
+
+    enlace.href=url;
+    enlace.download='mis-habilidades.txt';
+    enlace.style.display='none';
+
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+
+    toast('Archivo TXT exportado correctamente');
+};
+
+/* MOTOR DE EFECTOS CINEMATOGRÁFICOS */
 const fxCanvas=$('fxCanvas'),fxCtx=fxCanvas.getContext('2d');
 let fxW=0,fxH=0,fxDpr=1,fxFrame=0,fxParticles=[],fxLast=0,fxTick=0;
 const rand=(a,b)=>a+Math.random()*(b-a);
+
 function resizeFx(){
   fxDpr=Math.min(window.devicePixelRatio||1,2);
   fxW=window.innerWidth;fxH=window.innerHeight;
@@ -158,6 +219,7 @@ function resizeFx(){
   fxCtx.setTransform(fxDpr,0,0,fxDpr,0,0);
   seedFx();
 }
+
 function seedFx(){
   const mode=$('fxSelect').value,count=Math.min(170,Math.round(fxW*fxH/10500));
   fxParticles=[];
@@ -167,12 +229,14 @@ function seedFx(){
   }
   if(mode==='meteor')for(let i=0;i<Math.max(9,Math.round(fxW/100));i++)fxParticles.push({x:rand(0,fxW),y:rand(-fxH,fxH),v:rand(5,12),len:rand(70,210),a:rand(.35,.9),r:rand(1,2.2),meteor:true});
 }
+
 function glow(x,y,r,color,alpha=1){
   const g=fxCtx.createRadialGradient(x,y,0,x,y,r);
   g.addColorStop(0,color.replace('ALPHA',String(alpha)));
   g.addColorStop(1,color.replace('ALPHA','0'));
   fxCtx.fillStyle=g;fxCtx.beginPath();fxCtx.arc(x,y,r,0,Math.PI*2);fxCtx.fill();
 }
+
 function drawFx(time){
   fxFrame=requestAnimationFrame(drawFx);
   if(document.hidden)return;
@@ -180,6 +244,7 @@ function drawFx(time){
   const dt=Math.min(2,(time-(fxLast||time))/16.67);fxLast=time;fxTick+=dt;
   fxCtx.clearRect(0,0,fxW,fxH);
   fxCtx.save();fxCtx.globalCompositeOperation='lighter';
+
   if(mode==='meteor'){
     fxParticles.forEach(p=>{
       p.x-=p.v*1.15*dt;p.y+=p.v*1.8*dt;
@@ -214,12 +279,35 @@ function drawFx(time){
   }
   fxCtx.restore();
 }
+
 function setFxMode(mode){document.body.dataset.fx=mode;seedFx();fxLast=0;if(!fxFrame)fxFrame=requestAnimationFrame(drawFx)}
 window.addEventListener('resize',resizeFx);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)fxLast=0});
 
-async function init(){db=await openDB();const state=JSON.parse(localStorage.getItem('mythic-notes-state')||'{}');$('characterName').value=state.name||'';skills=state.skills||[];activeTab=state.activeTab||'normal';$('fxSelect').value=state.fx||'aurora';setFxMode($('fxSelect').value);$('fontSelect').value=state.font||'Inter,system-ui,sans-serif';document.documentElement.style.setProperty('--font',$('fontSelect').value);$('stickerMotion').value=state.motion||'still';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));const media=await getAllMedia();const bg=media.find(x=>x.type==='background');if(bg){window.bgId=bg.id;applyBackground(bg.data)}stickers=media.filter(x=>x.type==='sticker').map(x=>{const p=(state.stickerPositions||[]).find(p=>p.id===x.id)||{};return{id:x.id,data:x.data,x:p.x??80,y:p.y??180,motion:p.motion||'still'}});audios=media.filter(x=>x.type==='audio').map(x=>({id:x.id,name:x.name,data:x.data}));renderSkills();renderStickers();renderAudios()}
-resizeFx();setFxMode($('fxSelect').value);
+async function init(){
+  db=await openDB();
+  const state=JSON.parse(localStorage.getItem('mythic-notes-state')||'{}');
+  $('characterName').value=state.name||'';
+  skills=state.skills||[];
+  activeTab=state.activeTab||'normal';
+  $('fxSelect').value=state.fx||'meteor';
+  setFxMode($('fxSelect').value);
+  $('fontSelect').value=state.font||'Inter,system-ui,sans-serif';
+  document.documentElement.style.setProperty('--font',$('fontSelect').value);
+  $('stickerMotion').value=state.motion||'still';
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
+  const media=await getAllMedia();
+  const bg=media.find(x=>x.type==='background');
+  if(bg){window.bgId=bg.id;applyBackground(bg.data)}
+  stickers=media.filter(x=>x.type==='sticker').map(x=>{const p=(state.stickerPositions||[]).find(p=>p.id===x.id)||{};return{id:x.id,data:x.data,x:p.x??80,y:p.y??180,motion:p.motion||'still'}});
+  audios=media.filter(x=>x.type==='audio').map(x=>({id:x.id,name:x.name,data:x.data}));
+  renderSkills();
+  renderStickers();
+  renderAudios();
+}
+
+resizeFx();
+setFxMode($('fxSelect').value);
 init().catch(err=>{console.error(err);toast('No se pudo iniciar el almacenamiento local')});
 })();
 </script>
